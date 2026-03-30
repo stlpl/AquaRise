@@ -1,35 +1,38 @@
 # AquaRise
 
-A lightweight, background Python utility for Windows designed to promote healthier work habits. AquaRise runs silently during your workday, sending native Windows toast notifications to remind you to stay hydrated and take regular screen breaks.
+A lightweight, native Windows utility designed to promote healthier work habits. AquaRise utilizes Windows Task Scheduler and PowerShell to send seamless, system-native toast notifications reminding you to stay hydrated and take regular screen breaks, consuming **zero background resources** while you work.
 
 ## Features
 
+* **Zero Background Processing:** Relies entirely on Windows Task Scheduler, meaning no background loops, no wasted CPU cycles, and no command prompt windows.
 * **Dual Schedules:** 
   * **Hydration Reminders:** Triggers every 20 minutes (from 9:00 AM to 6:30 PM).
   * **Walk Reminders:** Triggers exactly at the top of the hour (from 10:00 AM to 6:00 PM).
-* **Smart Overlap Handling:** When both reminders land on the same minute, AquaRise neatly queues them so you don't miss either alert.
-* **Native Windows Integration:** Utilizes modern Windows toast notifications for a seamless, system-native appearance.
-* **Customizable Media:** Supports a custom `.png` icon and a `.wav` alert sound.
-* **Stealth Execution:** Runs entirely in the background using the `.pyw` extension, keeping your taskbar and screen completely free of console windows.
+* **Native Windows Integration:** Utilizes the `BurntToast` PowerShell module for a modern, native Windows 10/11 notification experience.
+* **Customizable Media:** Supports a custom `.png` icon and asynchronously plays a `.wav` alert sound.
 
 ## Prerequisites
 
 * **Operating System:** Windows 10 or Windows 11
-* **Python:** Python 3.x installed and added to your system PATH.
+* **PowerShell:** PowerShell 7+ recommended.
+* **Modules:** The `BurntToast` PowerShell module.
 
 ## Installation & Setup
 
 1. **Clone the repository:**
    ```bash
-   git clone <https://github.com/stlpl/aquarise.git>
-   cd AquaRise
+   git clone https://github.com/yourusername/AquaRise.git
    ```
-
-2.  **Install the required dependencies:**
-    Since a `requirements.txt` is provided, you can quickly install the necessary libraries:
-
+    Navigate into the project directory:
     ```bash
-    pip install -r requirements.txt
+   cd AquaRise
+    ```
+
+2.  **Install the required PowerShell module:**
+    Open PowerShell and run the following command to install `BurntToast` for your current user:
+
+    ```powershell
+    Install-Module -Name BurntToast -Scope CurrentUser
     ```
 
 3.  **Add your media assets:**
@@ -37,28 +40,36 @@ A lightweight, background Python utility for Windows designed to promote healthi
       * Place a custom icon named `icon.png` in the root directory. *(Recommended: Use a light-colored icon for better visibility in Windows Dark Mode).*
       * Place a short alert sound named `sound.wav` in the root directory.
 
-4.  **Configure to run on Startup:**
-    To ensure AquaRise runs automatically when you turn on your PC:
+4.  **Configure Windows Task Scheduler:**
+    AquaRise relies on Task Scheduler to run. Set up two separate tasks using the `pwsh` (PowerShell Core) executable:
 
-      * Press `Win + R`, type `shell:startup`, and press **Enter**.
-      * Right-click inside the folder and select **New \> Shortcut**.
-      * Browse to the `arise.pyw` file in your repository folder (`c:/Users/tasne/Work/AquaRise/arise.pyw`), select it, and complete the shortcut wizard.
+      * **The Water Task:**
+
+          * **Trigger:** Daily at 09:00 AM, repeating every 20 minutes for a duration of 10 hours.
+          * **Action:** Start a program
+          * **Program:** `pwsh`
+          * **Arguments:** `-WindowStyle Hidden -File "C:\Users\tasne\Work\AquaRise\arise.ps1" -Type water`
+
+      * **The Walk Task:**
+
+          * **Trigger:** Daily at 10:00 AM, repeating every 1 hour for a duration of 8 hours.
+          * **Action:** Start a program
+          * **Program:** `pwsh`
+          * **Arguments:** `-WindowStyle Hidden -File "C:\Users\tasne\Work\AquaRise\arise.ps1" -Type walk`
+
+    *(Note: Ensure "Start the task only if the computer is on AC power" is unchecked in the Conditions tab for both tasks so they run on laptop battery).*
 
 ## Project Structure
 
 ```text
 AquaRise/
 │
-├── .gitignore         # Git ignore rules for Python
-├── arise.pyw          # The main background loop and notification trigger
+├── arise.ps1          # The execution script handling notification logic
 ├── icon.png           # Custom notification icon (user provided)
 ├── sound.wav          # Custom notification alert sound (user provided)
-├── requirements.txt   # Project dependencies
 └── README.md          # Project documentation
 ```
 
 ## Usage
 
-Once launched, `arise.pyw` runs silently in the background. It calculates the time until the next scheduled alert and sleeps to minimize CPU usage.
-
-Throughout your designated working hours, it will fire off the appropriate notifications. Because it relies on native Windows APIs, the alerts will quietly dismiss themselves and won't interrupt your workflow or steal focus from your active windows.
+Once your tasks are scheduled, you never need to manually launch AquaRise. Windows will automatically wake up the script precisely at the scheduled times, fire the customized native notification alongside your chosen audio, and immediately close the process.
